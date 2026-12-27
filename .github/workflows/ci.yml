@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/setup.mjs server mcp.example.com
+      - run: docker compose config -q
+      - run: docker compose build
+      - name: Caddyfile is valid
+        run: docker run --rm -e DOMAIN=mcp.example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: Container starts
+        run: |
+          docker compose up -d connector
+          for i in $(seq 1 30); do docker compose exec -T connector wget -qO- http://127.0.0.1:8080/healthz && break; sleep 1; done
+          docker compose exec -T connector wget -qO- http://127.0.0.1:8080/healthz

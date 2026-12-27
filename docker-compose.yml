@@ -1,0 +1,24 @@
+# Connector plus Caddy, which gets and renews the HTTPS certificate.
+# First: node scripts/setup.mjs server <your-domain>   Then: docker compose up -d --build
+services:
+  connector:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?run scripts/setup.mjs server <your-domain> first}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

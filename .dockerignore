@@ -1,0 +1,10 @@
+node_modules
+dist
+test
+docs
+.git
+.github
+.env
+.env.*
+._*
+*.md
